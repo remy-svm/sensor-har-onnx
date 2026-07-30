@@ -1,0 +1,135 @@
+project:
+  name: edge-har
+  experiment_name: cnn1d-baseline
+  seed: 42
+
+data:
+  raw_data_dir: data/raw/hapt/RawData
+  processed_data_dir: data/processed/hapt
+
+  sampling_rate_hz: 50
+  input_channels: 6
+  num_classes: 12
+
+  sensor_columns:
+    - acc_x
+    - acc_y
+    - acc_z
+    - gyro_x
+    - gyro_y
+    - gyro_z
+
+  activity_names:
+    1: walking
+    2: walking_upstairs
+    3: walking_downstairs
+    4: sitting
+    5: standing
+    6: laying
+    7: stand_to_sit
+    8: sit_to_stand
+    9: sit_to_lie
+    10: lie_to_sit
+    11: stand_to_lie
+    12: lie_to_stand
+
+split:
+  strategy: subject_wise
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  seed: 42
+
+windowing:
+  window_size: 128
+  stride: 64
+  drop_incomplete: true
+
+normalization:
+  enabled: true
+  method: standardization
+  fit_on: train_only
+  epsilon: 1.0e-8
+
+model:
+  name: cnn1d
+
+  parameters:
+    channel_sizes:
+      - 64
+      - 128
+      - 128
+
+    kernel_size: 5
+    pool_size: 2
+    dropout: 0.2
+    classifier_hidden_size: 128
+
+training:
+  batch_size: 64
+  num_epochs: 40
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  optimizer: adamw
+
+  loss:
+    name: cross_entropy
+    use_class_weights: true
+
+  early_stopping:
+    enabled: true
+    monitor: validation_macro_f1
+    mode: max
+    patience: 7
+    minimum_delta: 0.001
+
+  scheduler:
+    enabled: true
+    name: reduce_lr_on_plateau
+    monitor: validation_macro_f1
+    mode: max
+    factor: 0.5
+    patience: 3
+    minimum_learning_rate: 1.0e-6
+
+evaluation:
+  primary_metric: macro_f1
+
+  metrics:
+    - accuracy
+    - balanced_accuracy
+    - macro_precision
+    - macro_recall
+    - macro_f1
+    - weighted_f1
+    - confusion_matrix
+
+artifacts:
+  output_dir: artifacts
+  checkpoint_path: artifacts/checkpoints/best_model.pt
+  normalization_path: artifacts/preprocessing/normalization_stats.npz
+  class_mapping_path: artifacts/preprocessing/class_mapping.json
+  onnx_path: artifacts/onnx/edge_har_fp32.onnx
+  quantized_onnx_path: artifacts/onnx/edge_har_int8.onnx
+
+onnx:
+  opset_version: 17
+  input_name: signals
+  output_name: logits
+  dynamic_batch_size: true
+
+quantization:
+  enabled: true
+  method: dynamic
+  weight_type: int8
+
+benchmark:
+  warmup_runs: 20
+  measured_runs: 200
+  batch_size: 1
+  num_threads: 1
+
+mlflow:
+  enabled: true
+  tracking_uri: mlruns
+  experiment_name: edge-har
+  run_name: cnn1d-baseline

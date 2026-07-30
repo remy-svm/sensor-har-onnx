@@ -1,0 +1,27 @@
+# macOS and PyCharm
+.DS_Store
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# MLflow local files
+mlflow.db
+mlruns/
+
+# Raw dataset
+data/raw/
+
+# Large processed datasets
+data/processed/*
+
+# Keep normalization statistics because the API needs them
+!data/processed/normalization_stats.npz
+
+# Environment variables and secrets
+.env

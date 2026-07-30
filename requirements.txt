@@ -1,0 +1,9 @@
+fastapi
+mlflow
+numpy
+onnx
+onnxruntime
+pydantic
+scikit-learn
+torch
+uvicorn[standard]
